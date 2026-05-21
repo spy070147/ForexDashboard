@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Forex P&L">
+<meta name="theme-color" content="#378ADD">
+<title>Forex P&L Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f5f7;color:#1a1a1a;padding:16px;padding-bottom:32px}
+@media(prefers-color-scheme:dark){body{background:#111;color:#f0f0f0}}
+.card{background:#fff;border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 4px rgba(0,0,0,.07)}
+@media(prefers-color-scheme:dark){.card{background:#1c1c1e;box-shadow:none;border:0.5px solid rgba(255,255,255,.08)}}
+
+/* Header */
+.hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.nb{background:none;border:1px solid #ddd;border-radius:10px;padding:7px 14px;cursor:pointer;font-size:13px;color:inherit;font-family:inherit}
+.nb:active{opacity:.6}
+@media(prefers-color-scheme:dark){.nb{border-color:#3a3a3c}}
+.mtit{font-size:18px;font-weight:600;color:#1a1a1a}
+@media(prefers-color-scheme:dark){.mtit{color:#f0f0f0}}
+
+/* Capital bar */
+.capbar{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:12px}
+.capi{background:#fff;border-radius:12px;padding:10px 13px;box-shadow:0 1px 4px rgba(0,0,0,.07)}
+@media(prefers-color-scheme:dark){.capi{background:#1c1c1e;border:0.5px solid rgba(255,255,255,.08)}}
+.cl{font-size:10px;color:#888;text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px}
+.cv{font-size:16px;font-weight:600}
+.badge{display:inline-block;font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px;margin-top:2px}
+.bp{background:rgba(29,158,117,.13);color:#0F6E56}
+.bn{background:rgba(226,75,74,.13);color:#C0392B}
+.bz{background:rgba(0,0,0,.07);color:#888}
+@media(prefers-color-scheme:dark){.bz{background:rgba(255,255,255,.1);color:#aaa}}
+
+/* Summary */
+.smg{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:12px}
+.sm{background:#fff;border-radius:12px;padding:10px 13px;box-shadow:0 1px 4px rgba(0,0,0,.07)}
+@media(prefers-color-scheme:dark){.sm{background:#1c1c1e;border:0.5px solid rgba(255,255,255,.08)}}
+.sml{font-size:10px;color:#888;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px}
+.smv{font-size:18px;font-weight:600}
+.pos{color:#1D9E75}.neg{color:#E24B4A}.neu{color:inherit}
+
+/* Calendar */
+.calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.dlbl{text-align:center;font-size:11px;color:#aaa;padding:2px 0 5px;font-weight:500}
+.dc{border-radius:8px;min-height:68px;padding:5px 5px;cursor:pointer;background:#f5f5f7;border:1.5px solid transparent;transition:opacity .1s}
+@media(prefers-color-scheme:dark){.dc{background:#2c2c2e}}
+.dc:active{opacity:.7}
+.de{cursor:default;background:none}
+.di{opacity:.25;pointer-events:none}
+.dT{border-color:#378ADD!important;background:#EBF4FF}
+@media(prefers-color-scheme:dark){.dT{background:#1a2a3a}}
+.dpro{background:rgba(29,158,117,.1);border-color:rgba(29,158,117,.3)!important}
+.dlos{background:rgba(226,75,74,.1);border-color:rgba(226,75,74,.3)!important}
+.dnum{font-size:11px;font-weight:600;color:#888;margin-bottom:1px}
+.dTn{color:#378ADD}
+.dpnl{font-size:11px;font-weight:600;line-height:1.2}
+.dbal{font-size:9px;color:#aaa;margin-top:1px}
+.dtr{font-size:9px;color:#aaa}
+
+/* Toast */
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);background:#333;color:#fff;padding:10px 20px;border-radius:20px;font-size:13px;opacity:0;transition:all .25s;pointer-events:none;z-index:200;white-space:nowrap}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* Modal */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-end;justify-content:center;z-index:100;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.overlay.show{display:flex}
+.mbox{background:#fff;border-radius:20px 20px 0 0;padding:8px 20px 40px;width:100%;max-width:500px;animation:slideup .22s ease}
+@media(prefers-color-scheme:dark){.mbox{background:#1c1c1e}}
+@keyframes slideup{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.mpill{width:36px;height:4px;background:#ddd;border-radius:4px;margin:0 auto 16px}
+@media(prefers-color-scheme:dark){.mpill{background:#444}}
+.mtitle{font-size:17px;font-weight:600;margin-bottom:14px;color:inherit}
+.mnote{background:#f5f5f7;border-radius:10px;padding:9px 12px;margin-bottom:13px;font-size:12px;color:#666;line-height:1.6}
+@media(prefers-color-scheme:dark){.mnote{background:#2c2c2e;color:#aaa}}
+.fr{margin-bottom:12px}
+.flb{font-size:13px;color:#888;margin-bottom:5px;display:block;font-weight:500}
+.fi{width:100%;padding:12px 14px;font-size:16px;border:1.5px solid #e0e0e0;border-radius:12px;background:#fff;color:#1a1a1a;font-family:inherit;-webkit-appearance:none}
+@media(prefers-color-scheme:dark){.fi{background:#2c2c2e;border-color:#3a3a3c;color:#f0f0f0}}
+.fi:focus{outline:none;border-color:#378ADD}
+.macts{display:flex;gap:8px;margin-top:16px}
+.bsv{flex:1;padding:14px;font-size:15px;font-weight:600;background:#378ADD;color:#fff;border:none;border-radius:14px;cursor:pointer;font-family:inherit}
+.bsv:active{opacity:.8}
+.bdl{padding:14px 18px;font-size:15px;font-weight:500;color:#E24B4A;background:rgba(226,75,74,.1);border:none;border-radius:14px;cursor:pointer;font-family:inherit}
+.bdl:active{opacity:.8}
+.bcn{padding:14px 18px;font-size:15px;font-weight:500;color:#888;background:#f0f0f0;border:none;border-radius:14px;cursor:pointer;font-family:inherit}
+@media(prefers-color-scheme:dark){.bcn{background:#2c2c2e;color:#aaa}}
+.bcn:active{opacity:.8}
+
+/* Toolbar */
+.toolbar{display:flex;justify-content:flex-end;margin-bottom:12px;gap:8px}
+.tbtn{background:none;border:1px solid #ddd;border-radius:8px;padding:5px 11px;font-size:11px;cursor:pointer;color:#666;font-family:inherit}
+@media(prefers-color-scheme:dark){.tbtn{border-color:#3a3a3c;color:#aaa}}
+.tbtn:active{opacity:.6}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <button class="nb" onclick="chm(-1)">‹</button>
+  <span class="mtit" id="mtit"></span>
+  <button class="nb" onclick="chm(1)">›</button>
+</div>
+
+<div class="capbar">
+  <div class="capi">
+    <div class="cl">ยอดคงเหลือ</div>
+    <div class="cv" id="capb" style="color:#1a1a1a">—</div>
+  </div>
+  <div class="capi">
+    <div class="cl">ผลตอบแทนรวม</div>
+    <div id="capr" class="badge bz">—</div>
+  </div>
+  <div class="capi">
+    <div class="cl">ทุนเริ่มต้น</div>
+    <div class="cv" style="font-size:15px">$10,004.00</div>
+  </div>
+  <div class="capi">
+    <div class="cl">เริ่มตั้งแต่</div>
+    <div class="cv" style="font-size:13px;color:#888;font-weight:500">8 พ.ค. 2569</div>
+  </div>
+</div>
+
+<div class="smg">
+  <div class="sm"><div class="sml">กำไรเดือนนี้</div><div class="smv pos" id="sP">—</div></div>
+  <div class="sm"><div class="sml">ขาดทุนเดือนนี้</div><div class="smv neg" id="sL">—</div></div>
+  <div class="sm"><div class="sml">Net P&L</div><div class="smv" id="sN">—</div></div>
+  <div class="sm"><div class="sml">Win Rate</div><div class="smv neu" id="sW">—</div></div>
+</div>
+
+<div class="card">
+  <div class="toolbar">
+    <button class="tbtn" onclick="exportCSV()">⬇ Export CSV</button>
+    <button class="tbtn" onclick="resetData()" style="color:#E24B4A">↺ รีเซ็ต</button>
+  </div>
+  <div class="calgrid" id="cg">
+    <div class="dlbl">อา</div><div class="dlbl">จ</div><div class="dlbl">อ</div>
+    <div class="dlbl">พ</div><div class="dlbl">พฤ</div><div class="dlbl">ศ</div><div class="dlbl">ส</div>
+  </div>
+</div>
+
+<div class="card">
+  <div style="font-size:12px;color:#aaa;margin-bottom:8px">Balance Curve — ตั้งแต่ 8 พ.ค. 2569</div>
+  <div style="position:relative;width:100%;height:150px">
+    <canvas id="lch"></canvas>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- Modal -->
+<div class="overlay" id="ov" onclick="clsM(event)">
+  <div class="mbox">
+    <div class="mpill"></div>
+    <div class="mtitle" id="mttl"></div>
+    <div id="mnote"></div>
+    <div class="fr">
+      <label class="flb">P&L (USD) — กำไรใส่ + / ขาดทุนใส่ -</label>
+      <input class="fi" type="number" id="ip" placeholder="เช่น 120 หรือ -80" step="0.01" inputmode="decimal">
+    </div>
+    <div class="fr">
+      <label class="flb">จำนวน Trades</label>
+      <input class="fi" type="number" id="it" placeholder="เช่น 3" min="0" step="1" inputmode="numeric">
+    </div>
+    <div class="fr">
+      <label class="flb">คู่สกุลเงิน / หมายเหตุ</label>
+      <input class="fi" type="text" id="ino" placeholder="เช่น XAUUSD, EURUSD">
+    </div>
+    <div class="macts">
+      <button class="bsv" onclick="saveE()">บันทึก</button>
+      <button class="bdl" id="bdl" onclick="delE()">ลบ</button>
+      <button class="bcn" onclick="clsM()">ยกเลิก</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const CAP = 10004;
+const SY = 2026, SM = 4, SD = 8;
+const LS_KEY = 'forex_pnl_data_v1';
+const MTH = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+
+// Default data from screenshots
+const DEFAULT_DATA = {
+  '2026-05-11': {pnl:-1435.20, trades:10, note:'XAUUSD sell 0.1 ×10 — SL hit 19:54'},
+  '2026-05-18': {pnl:512.90,   trades:3,  note:'buy 0.01 +$36.40 · buy 0.1 +$343.60 · buy 0.1 +$132.90'},
+  '2026-05-19': {pnl:-406.30,  trades:1,  note:'XAUUSD buy 0.1 → 4520.674→4480.037'},
+  '2026-05-20': {pnl:323.00,   trades:10, note:'buy 0.01 ×9 (+$133.10) · sell 0.1 +$190.90'}
+};
+
+// Load from localStorage or use defaults
+function loadData() {
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch(e) {}
+  // First time: save defaults to localStorage
+  saveToLS(DEFAULT_DATA);
+  return { ...DEFAULT_DATA };
+}
+
+function saveToLS(d) {
+  try { localStorage.setItem(LS_KEY, JSON.stringify(d)); } catch(e) {}
+}
+
+let D = loadData();
+let cur = new Date(2026, 4, 1);
+let mKey = null, lci = null;
+
+function dk(y,m,d) { return `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`; }
+function bef(y,m,d) { return y<SY || (y===SY&&m<SM) || (y===SY&&m===SM&&d<SD); }
+function fmt(v, pl=false) {
+  const a = Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+  if (pl && v > 0) return '+$'+a;
+  return (v<0?'-$':'$')+a;
+}
+function fpct(v) { return (v>=0?'+':'')+v.toFixed(2)+'%'; }
+
+function cumUpto(uy,um,ud) {
+  let c=0;
+  for (const [k,v] of Object.entries(D)) {
+    const [ky,km,kd]=k.split('-').map(Number), km0=km-1;
+    if (bef(ky,km0,kd)) continue;
+    if (ky<uy||(ky===uy&&km0<um)||(ky===uy&&km0===um&&kd<=ud)) c+=v.pnl;
+  }
+  return c;
+}
+function cumAll() {
+  let c=0;
+  for (const [k,v] of Object.entries(D)) {
+    const [ky,km,kd]=k.split('-').map(Number);
+    if (!bef(ky,km-1,kd)) c+=v.pnl;
+  }
+  return c;
+}
+
+function render() {
+  const y=cur.getFullYear(), m=cur.getMonth();
+  document.getElementById('mtit').textContent = MTH[m]+' '+(y+543);
+  const g=document.getElementById('cg');
+  while (g.children.length>7) g.removeChild(g.lastChild);
+  const fd=new Date(y,m,1).getDay(), dim=new Date(y,m+1,0).getDate(), tod=new Date();
+  for (let i=0;i<fd;i++) { const e=document.createElement('div'); e.className='dc de'; g.appendChild(e); }
+  for (let d=1;d<=dim;d++) {
+    const key=dk(y,m,d), ent=D[key], inact=bef(y,m,d);
+    const c=document.createElement('div');
+    const isT=tod.getFullYear()===y&&tod.getMonth()===m&&tod.getDate()===d;
+    let cls='dc'+(inact?' di':'')+(isT?' dT':'');
+    if (ent&&!inact) cls+=ent.pnl>0?' dpro':' dlos';
+    c.className=cls;
+    const n=document.createElement('div'); n.className='dnum'+(isT?' dTn':''); n.textContent=d; c.appendChild(n);
+    if (ent&&!inact) {
+      const p=document.createElement('div'); p.className='dpnl '+(ent.pnl>=0?'pos':'neg'); p.textContent=fmt(ent.pnl,true); c.appendChild(p);
+      const cu=cumUpto(y,m,d);
+      const b=document.createElement('div'); b.className='dbal'; b.textContent=fmt(CAP+cu); c.appendChild(b);
+      if (ent.trades) { const t=document.createElement('div'); t.className='dtr'; t.textContent=ent.trades+' tr'; c.appendChild(t); }
+    }
+    if (!inact) c.onclick=()=>openM(key,d,m,y);
+    g.appendChild(c);
+  }
+  updSum(); renderChart();
+}
+
+function updSum() {
+  const y=cur.getFullYear(), m=cur.getMonth();
+  const pfx=`${y}-${String(m+1).padStart(2,'0')}-`;
+  let pr=0,ls=0,wi=0,lo=0;
+  for (const [k,v] of Object.entries(D)) {
+    if (!k.startsWith(pfx)) continue;
+    const d=parseInt(k.split('-')[2]);
+    if (bef(y,m,d)) continue;
+    v.pnl>0?(pr+=v.pnl,wi++):(v.pnl<0&&(ls+=v.pnl,lo++));
+  }
+  const net=pr+ls, tot=wi+lo;
+  document.getElementById('sP').textContent=fmt(pr);
+  document.getElementById('sL').textContent=fmt(ls);
+  const ne=document.getElementById('sN');
+  ne.textContent=(net>=0?'+':'')+fmt(net);
+  ne.className='smv '+(net>0?'pos':net<0?'neg':'neu');
+  document.getElementById('sW').textContent=tot>0?Math.round(wi/tot*100)+'%':'—';
+  const ac=cumAll(), bal=CAP+ac, pct=ac/CAP*100;
+  const cb=document.getElementById('capb');
+  cb.textContent=fmt(bal);
+  cb.style.color=ac>0?'#1D9E75':ac<0?'#E24B4A':'inherit';
+  const re=document.getElementById('capr');
+  re.textContent=fpct(pct);
+  re.className='badge '+(pct>0?'bp':pct<0?'bn':'bz');
+}
+
+function renderChart() {
+  const labels=[], bd=[];
+  let d=new Date(SY,SM,SD), c=0, now=new Date();
+  while (d<=now||bd.length<5) {
+    const k=dk(d.getFullYear(),d.getMonth(),d.getDate());
+    if (D[k]) c+=D[k].pnl;
+    labels.push(d.getDate()+'/'+(d.getMonth()+1));
+    bd.push(parseFloat((CAP+c).toFixed(2)));
+    d.setDate(d.getDate()+1);
+    if (d>now&&bd.length>=60) break;
+  }
+  const last=bd[bd.length-1], lc=last>=CAP?'#1D9E75':'#E24B4A', fc=last>=CAP?'rgba(29,158,117,0.1)':'rgba(226,75,74,0.1)';
+  if (lci) lci.destroy();
+  lci=new Chart(document.getElementById('lch'),{
+    type:'line',
+    data:{labels,datasets:[
+      {label:'Balance',data:bd,borderColor:lc,borderWidth:2,pointRadius:2.5,pointBackgroundColor:lc,fill:true,backgroundColor:fc,tension:0.35},
+      {label:'ทุนเริ่มต้น',data:Array(labels.length).fill(CAP),borderColor:'rgba(140,140,140,0.4)',borderWidth:1,borderDash:[4,3],pointRadius:0,fill:false}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>ctx.dataset.label+': '+fmt(ctx.raw)}}},
+      scales:{
+        x:{grid:{color:'rgba(128,128,128,0.08)'},ticks:{color:'#aaa',font:{size:10},maxTicksLimit:10}},
+        y:{grid:{color:'rgba(128,128,128,0.08)'},ticks:{color:'#aaa',font:{size:10},callback:v=>fmt(v)}}
+      }}
+  });
+}
+
+function openM(key,d,m,y) {
+  mKey=key;
+  const ent=D[key]||{}, hasE=!!D[key];
+  document.getElementById('mttl').textContent=d+' '+MTH[m]+' '+(y+543);
+  const mn=document.getElementById('mnote');
+  mn.innerHTML=ent.note?`<div class="mnote">${ent.note}</div>`:'';
+  document.getElementById('ip').value=ent.pnl!==undefined?ent.pnl:'';
+  document.getElementById('it').value=ent.trades||'';
+  document.getElementById('ino').value=ent.note||'';
+  document.getElementById('bdl').style.display=hasE?'':'none';
+  document.getElementById('ov').classList.add('show');
+  setTimeout(()=>document.getElementById('ip').focus(),300);
+}
+
+function clsM(e) {
+  if (!e||e.target===document.getElementById('ov')) {
+    document.getElementById('ov').classList.remove('show');
+    mKey=null; render();
+  }
+}
+
+function saveE() {
+  const pnl=parseFloat(document.getElementById('ip').value);
+  if (isNaN(pnl)) { document.getElementById('ip').focus(); return; }
+  D[mKey]={pnl, trades:parseInt(document.getElementById('it').value)||0, note:document.getElementById('ino').value.trim()};
+  saveToLS(D);
+  document.getElementById('ov').classList.remove('show');
+  mKey=null; render();
+  showToast('✅ บันทึกแล้ว');
+}
+
+function delE() {
+  if (!confirm('ลบข้อมูลวันนี้?')) return;
+  delete D[mKey];
+  saveToLS(D);
+  document.getElementById('ov').classList.remove('show');
+  mKey=null; render();
+  showToast('🗑 ลบแล้ว');
+}
+
+function chm(dir) { cur=new Date(cur.getFullYear(),cur.getMonth()+dir,1); render(); }
+
+function showToast(msg) {
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2000);
+}
+
+function exportCSV() {
+  const rows=[['Date','P&L','Trades','Note','Balance']];
+  const sorted=Object.keys(D).sort();
+  let c=0;
+  for (const k of sorted) {
+    const v=D[k]; c+=v.pnl;
+    rows.push([k, v.pnl.toFixed(2), v.trades||0, v.note||'', (CAP+c).toFixed(2)]);
+  }
+  const csv=rows.map(r=>r.map(x=>`"${x}"`).join(',')).join('\n');
+  const a=document.createElement('a');
+  a.href='data:text/csv;charset=utf-8,\uFEFF'+encodeURIComponent(csv);
+  a.download='forex_pnl.csv'; a.click();
+  showToast('⬇ ดาวน์โหลด CSV แล้ว');
+}
+
+function resetData() {
+  if (!confirm('รีเซ็ตข้อมูลทั้งหมด? (ข้อมูลที่กรอกเองจะหายหมด)')) return;
+  D={...DEFAULT_DATA};
+  saveToLS(D);
+  render();
+  showToast('↺ รีเซ็ตเรียบร้อย');
+}
+
+document.addEventListener('keydown',e=>{if(e.key==='Escape')clsM();});
+render();
+</script>
+</body>
+</html>
